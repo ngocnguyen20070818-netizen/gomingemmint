@@ -227,8 +227,32 @@
       }
     }
 
-    let state = loadState();
-    const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+   const API_URL = 'https://script.google.com/macros/s/AKfycbzsuo-zNaC-D669Uc8VgUEVGeDjiPy8yyG0CZDWY9FBKsmVfLTds4BjIhxgjKNxcnNBhA/exec';
+
+let state = structuredClone(defaultState);
+
+async function fetchStateFromSheet() {
+  try {
+    const res = await fetch(API_URL, { cache: 'no-store' });
+    const data = await res.json();
+    state = {
+      bank: data.bank || defaultState.bank,
+      orders: Array.isArray(data.orders) && data.orders.length ? data.orders : defaultState.orders
+    };
+  } catch (e) {
+    console.error('Lỗi tải dữ liệu Sheet:', e);
+  }
+}
+
+async function postSheet(payload) {
+  await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+}
+
+const saveState = () => postSheet({ action: 'replaceOrders', orders: state.orders });
 
     function qrUrl(order) {
       const total = Number(order.goodsFee || 0) + Number(order.packFee || 0);
@@ -413,6 +437,7 @@
       a.download = 'ship_gom_in.csv';
       a.click();
     });
+    fetchStateFromSheet();
   </script>
 </body>
 </html>
