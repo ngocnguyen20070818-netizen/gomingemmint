@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tra cứu gom in</title>
+  <style>
+    :root {
+      --bg: #eefaf5;
+      --card: #ffffff;
+      --mint: #2f9e7e;
+      --mint-dark: #1f765e;
+      --mint-soft: #d9f3ea;
+      --text: #16332b;
+      --muted: #5a7d73;
+      --border: #bfe5d8;
+      --danger: #c94a4a;
+      --ok: #1d8a5a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #e5f7f0 0%, var(--bg) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 28px 16px 48px;
+      flex: 1;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(31, 118, 94, 0.08);
+      margin-bottom: 16px;
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: 1.3rem;
+      color: var(--mint-dark);
+    }
+    .search-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 0.98rem;
+      color: var(--text);
+      background: #f9fefc;
+    }
+    .search-row input { flex: 1 1 240px; }
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--mint);
+      color: #fff;
+    }
+    button:hover { background: var(--mint-dark); }
+    button.ghost {
+      background: var(--mint-soft);
+      color: var(--mint-dark);
+    }
+    .hint {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .hint span {
+      text-decoration: underline;
+      cursor: pointer;
+      color: var(--mint-dark);
+      font-weight: 600;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .stat {
+      background: var(--mint-soft);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .stat small { color: var(--muted); display: block; }
+    .stat strong { font-size: 1.08rem; }
+    .qr-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      margin-top: 12px;
+    }
+    .qr-box img {
+      width: 180px;
+      height: 180px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+    .msg {
+      margin-top: 10px;
+      font-size: 0.92rem;
+      color: var(--ok);
+      font-weight: 600;
+    }
+    .err { color: var(--danger); }
+    .admin-panel { display: none; }
+    .admin-panel.open { display: block; }
+    .row-item {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 10px;
+      background: #fbfffd;
+    }
+    .row-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    footer {
+      text-align: center;
+      padding: 18px;
+      font-size: 0.78rem;
+      color: rgba(90, 125, 115, 0.55);
+    }
+    .admin-trigger {
+      cursor: pointer;
+      user-select: none;
+    }
+    .admin-trigger:hover { color: var(--mint-dark); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Nhập tên thread để tra cứu thông tin nhé&lt;333</h1>
+      <div class="search-row">
+        <input id="threadInput" placeholder="gemmint._" autocomplete="off" />
+        <button id="searchBtn">Tra cứu</button>
+      </div>
+      <div class="hint">Ví dụ: <span id="sampleLink">gemmint._</span></div>
+      <div id="resultBox"></div>
+    </div>
+
+    <div class="card admin-panel" id="adminPanel">
+      <h1>Quản lý đơn hàng</h1>
+      <div class="grid">
+        <div>
+          <label>Ngân hàng (VietQR code)</label>
+          <input id="bankId" placeholder="MB, VCB, TCB..." />
+        </div>
+        <div>
+          <label>Số tài khoản</label>
+          <input id="accountNo" placeholder="0123456789" />
+        </div>
+        <div>
+          <label>Chủ tài khoản</label>
+          <input id="accountName" placeholder="NGUYEN THI MINH NGOC" />
+        </div>
+      </div>
+      <button id="saveBankBtn">Lưu ngân hàng</button>
+      <span id="bankMsg" class="msg"></span>
+
+      <h2 style="font-size:1.05rem;margin-top:20px;">Nhập nhanh danh sách (Threads | Slot | Tiền hàng | Tiền gói)</h2>
+      <textarea id="bulkInput" rows="4" placeholder="gemmint._ | Standee NV1 | 65000 | 15000"></textarea>
+      <div class="row-actions">
+        <button id="importBtn">Cập nhật danh sách</button>
+        <button class="ghost" id="exportShipBtn">Xuất CSV Ship &amp; Vận đơn</button>
+        <button class="ghost" id="lockAdminBtn">Khóa</button>
+      </div>
+      <div id="adminOrders"></div>
+    </div>
+  </div>
+
+  <footer>
+    <span class="admin-trigger" id="adminTrigger" title="Admin">Admin</span>
+  </footer>
+
+  <script>
+    const ADMIN_PIN = '010319';
+    const STORAGE_KEY = 'gom_in_mint_v1';
+    const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
+    const norm = (s) => (s || '').trim().toLowerCase().replace(/^@/, '');
+
+    const defaultState = {
+      bank: { bankId: 'MB', accountNo: '', accountName: '' },
+      orders: [
+        {
+          thread: 'gemmint._',
+          items: 'Standee NV1 + Cục chọi',
+          goodsFee: 65000,
+          packFee: 15000,
+          status: 'Chờ CK',
+          billData: '',
+          ship: { name: '', phone: '', address: '' },
+          tracking: { carrier: '', code: '' }
+        }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    let state = loadState();
+    const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+    function qrUrl(order) {
+      const total = Number(order.goodsFee || 0) + Number(order.packFee || 0);
+      const memo = encodeURIComponent(`GOMIN ${order.thread}`);
+      const { bankId, accountNo, accountName } = state.bank;
+      if (!bankId || !accountNo) return '';
+      return `https://img.vietqr.io/image/${encodeURIComponent(bankId)}-${encodeURIComponent(accountNo)}-compact2.png?amount=${total}&addInfo=${memo}&accountName=${encodeURIComponent(accountName || '')}`;
+    }
+
+    function renderOrder(order) {
+      const idx = state.orders.findIndex((o) => norm(o.thread) === norm(order.thread));
+      const total = Number(order.goodsFee || 0) + Number(order.packFee || 0);
+      const qr = qrUrl(order);
+      const locked = Boolean(order.tracking?.code);
+      const box = document.getElementById('resultBox');
+      box.innerHTML = `
+        <div class="grid">
+          <div class="stat"><small>Slot / Sản phẩm</small><strong>${order.items}</strong></div>
+          <div class="stat"><small>Tiền hàng</small><strong>${fmt(order.goodsFee)}</strong></div>
+          <div class="stat"><small>Tiền gói</small><strong>${fmt(order.packFee)}</strong></div>
+          <div class="stat"><small>Tổng &amp; Trạng thái</small><strong>${fmt(total)} · ${order.status}</strong></div>
+        </div>
+        ${qr ? `<div class="qr-box"><img src="${qr}" alt="VietQR" /><div><div><strong>Nội dung CK:</strong> GOMIN ${order.thread}</div><div><strong>TK:</strong> ${state.bank.bankId} - ${state.bank.accountNo}</div></div></div>` : ''}
+        <div class="row-item">
+          <strong>Tải lên biên lai chuyển khoản</strong>
+          <input type="file" accept="image/*" id="billFile" style="margin-top:8px;" />
+          ${order.billData ? `<img src="${order.billData}" style="max-width:220px;margin-top:10px;border-radius:10px;" />` : ''}
+        </div>
+        <div class="row-item">
+          <strong>Thông tin giao hàng</strong>
+          <div class="grid">
+            <input id="shipName" placeholder="Họ tên người nhận" value="${order.ship?.name || ''}" ${locked ? 'disabled' : ''} />
+            <input id="shipPhone" placeholder="Số điện thoại" value="${order.ship?.phone || ''}" ${locked ? 'disabled' : ''} />
+          </div>
+          <input id="shipAddr" placeholder="Địa chỉ nhận hàng" value="${order.ship?.address || ''}" ${locked ? 'disabled' : ''} />
+          ${!locked ? `<div class="row-actions"><button id="saveShipBtn">Lưu địa chỉ ship</button></div>` : `<div class="msg">Đã có mã vận đơn: ${order.tracking.carrier} - ${order.tracking.code}</div>`}
+          <div id="shipMsg" class="msg"></div>
+        </div>
+      `;
+
+      document.getElementById('billFile').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file || idx < 0) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.orders[idx].billData = reader.result;
+          state.orders[idx].status = 'Đã gửi bill';
+          saveState();
+          renderOrder(state.orders[idx]);
+        };
+        reader.readAsDataURL(file);
+      });
+
+      const saveShipBtn = document.getElementById('saveShipBtn');
+      if (saveShipBtn) {
+        saveShipBtn.addEventListener('click', () => {
+          if (idx < 0) return;
+          state.orders[idx].ship = {
+            name: document.getElementById('shipName').value.trim(),
+            phone: document.getElementById('shipPhone').value.trim(),
+            address: document.getElementById('shipAddr').value.trim()
+          };
+          saveState();
+          document.getElementById('shipMsg').textContent = 'Đã lưu thông tin giao hàng!';
+        });
+      }
+    }
+
+    function searchThread() {
+      const q = norm(document.getElementById('threadInput').value);
+      const found = state.orders.find((o) => norm(o.thread) === q);
+      if (!found) {
+        document.getElementById('resultBox').innerHTML = `<p class="msg err">Không tìm thấy tên thread này.</p>`;
+        return;
+      }
+      renderOrder(found);
+    }
+
+    function renderAdminOrders() {
+      const container = document.getElementById('adminOrders');
+      container.innerHTML = state.orders.map((o, i) => `
+        <div class="row-item">
+          <div><strong>${o.thread}</strong> — ${o.items} (${fmt(Number(o.goodsFee) + Number(o.packFee))}) · <em>${o.status}</em></div>
+          <div style="font-size:0.88rem;color:var(--muted);margin-top:4px;">Ship: ${o.ship?.name || '-'} | ${o.ship?.phone || '-'} | ${o.ship?.address || '-'}</div>
+          <div class="grid">
+            <input data-carrier="${i}" placeholder="Đơn vị (SPX, GHTK...)" value="${o.tracking?.carrier || ''}" />
+            <input data-code="${i}" placeholder="Mã vận đơn" value="${o.tracking?.code || ''}" />
+          </div>
+          <div class="row-actions">
+            <button data-save-track="${i}">Lưu vận đơn</button>
+            <button class="ghost" data-approve="${i}">Duyệt bill</button>
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('[data-save-track]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.saveTrack);
+          const carrier = container.querySelector(`[data-carrier="${i}"]`).value.trim();
+          const code = container.querySelector(`[data-code="${i}"]`).value.trim();
+          state.orders[i].tracking = { carrier, code };
+          if (code) state.orders[i].status = 'Đang giao';
+          saveState();
+          renderAdminOrders();
+        });
+      });
+
+      container.querySelectorAll('[data-approve]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.approve);
+          state.orders[i].status = 'Đã duyệt CK';
+          saveState();
+          renderAdminOrders();
+        });
+      });
+    }
+
+    document.getElementById('searchBtn').addEventListener('click', searchThread);
+    document.getElementById('threadInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') searchThread();
+    });
+    document.getElementById('sampleLink').addEventListener('click', () => {
+      document.getElementById('threadInput').value = 'gemmint._';
+      searchThread();
+    });
+
+    document.getElementById('adminTrigger').addEventListener('click', () => {
+      const pin = prompt('Nhập mã PIN');
+      if (pin !== ADMIN_PIN) return;
+      document.getElementById('bankId').value = state.bank.bankId || '';
+      document.getElementById('accountNo').value = state.bank.accountNo || '';
+      document.getElementById('accountName').value = state.bank.accountName || '';
+      document.getElementById('adminPanel').classList.add('open');
+      renderAdminOrders();
+    });
+
+    document.getElementById('lockAdminBtn').addEventListener('click', () => {
+      document.getElementById('adminPanel').classList.remove('open');
+    });
+
+    document.getElementById('saveBankBtn').addEventListener('click', () => {
+      state.bank = {
+        bankId: document.getElementById('bankId').value.trim(),
+        accountNo: document.getElementById('accountNo').value.trim(),
+        accountName: document.getElementById('accountName').value.trim()
+      };
+      saveState();
+      document.getElementById('bankMsg').textContent = 'Đã lưu ngân hàng!';
+    });
+
+    document.getElementById('importBtn').addEventListener('click', () => {
+      const lines = document.getElementById('bulkInput').value.split('\n').map((l) => l.trim()).filter(Boolean);
+      const parsed = lines.map((line) => {
+        const [thread, items, goodsFee, packFee] = line.split('|').map((s) => (s || '').trim());
+        return {
+          thread: thread || 'user',
+          items: items || 'Slot gom in',
+          goodsFee: Number(goodsFee || 0),
+          packFee: Number(packFee || 0),
+          status: 'Chờ CK',
+          billData: '',
+          ship: { name: '', phone: '', address: '' },
+          tracking: { carrier: '', code: '' }
+        };
+      });
+      if (parsed.length) {
+        state.orders = parsed;
+        saveState();
+        renderAdminOrders();
+      }
+    });
+
+    document.getElementById('exportShipBtn').addEventListener('click', () => {
+      const rows = [['Thread', 'Slot', 'NguoiNhan', 'SDT', 'DiaChi', 'DonVi', 'MaVanDon', 'TrangThai']];
+      state.orders.forEach((o) => {
+        rows.push([o.thread, o.items, o.ship?.name || '', o.ship?.phone || '', o.ship?.address || '', o.tracking?.carrier || '', o.tracking?.code || '', o.status]);
+      });
+      const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ship_gom_in.csv';
+      a.click();
+    });
+  </script>
+</body>
+</html>
