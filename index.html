@@ -287,11 +287,7 @@ async function saveAllOrdersSafe() {
           <div class="stat"><small>Tổng &amp; Trạng thái</small><strong>${fmt(total)} · ${order.status}</strong></div>
         </div>
         ${qr ? `<div class="qr-box"><img src="${qr}" alt="VietQR" /><div><div><strong>Nội dung CK:</strong> GOMIN ${order.thread}</div><div><strong>TK:</strong> ${state.bank.bankId} - ${state.bank.accountNo}</div></div></div>` : ''}
-        <div class="row-item">
-          <strong>Tải lên biên lai chuyển khoản</strong>
-          <input type="file" accept="image/*" id="billFile" style="margin-top:8px;" />
-          ${order.billData ? `<img src="${order.billData}" style="max-width:220px;margin-top:10px;border-radius:10px;" />` : ''}
-        </div>
+      
         <div class="row-item">
           <strong>Thông tin giao hàng</strong>
           <div class="grid">
@@ -303,19 +299,6 @@ async function saveAllOrdersSafe() {
           <div id="shipMsg" class="msg"></div>
         </div>
       `;
-
-      document.getElementById('billFile').addEventListener('change', (e) => {
-        const file = e.target.files?.[0];
-        if (!file || idx < 0) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          state.orders[idx].billData = reader.result;
-          state.orders[idx].status = 'Đã gửi bill';
-          saveSingleOrder(state.orders[idx]);
-          renderOrder(state.orders[idx]);
-        };
-        reader.readAsDataURL(file);
-      });
 
       const saveShipBtn = document.getElementById('saveShipBtn');
       if (saveShipBtn) {
