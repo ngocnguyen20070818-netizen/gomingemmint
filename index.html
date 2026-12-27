@@ -253,7 +253,18 @@ async function postSheet(payload) {
 }
 
 const saveState = () => postSheet({ action: 'replaceOrders', orders: state.orders });
+async function saveSingleOrder(order) {
+  if (!order || !order.thread) return;
+  await postSheet({ action: 'upsertOrder', order });
+}
 
+async function saveAllOrdersSafe() {
+  if (!Array.isArray(state.orders) || state.orders.length === 0) {
+    alert('Danh sách đơn đang rỗng, tạm dừng ghi đè Sheet!');
+    return;
+  }
+  await postSheet({ action: 'replaceOrders', orders: state.orders });
+}
     function qrUrl(order) {
       const total = Number(order.goodsFee || 0) + Number(order.packFee || 0);
       const memo = encodeURIComponent(`GOMIN ${order.thread}`);
@@ -300,7 +311,7 @@ const saveState = () => postSheet({ action: 'replaceOrders', orders: state.order
         reader.onload = () => {
           state.orders[idx].billData = reader.result;
           state.orders[idx].status = 'Đã gửi bill';
-          saveState();
+          saveSingleOrder(state.orders[idx]);
           renderOrder(state.orders[idx]);
         };
         reader.readAsDataURL(file);
@@ -315,7 +326,7 @@ const saveState = () => postSheet({ action: 'replaceOrders', orders: state.order
             phone: document.getElementById('shipPhone').value.trim(),
             address: document.getElementById('shipAddr').value.trim()
           };
-          saveState();
+         saveSingleOrder(state.orders[idx]);
           document.getElementById('shipMsg').textContent = 'Đã lưu thông tin giao hàng!';
         });
       }
